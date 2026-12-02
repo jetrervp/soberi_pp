@@ -6,6 +6,8 @@ import {
   Post,
   Res,
   Req,
+  Get,
+  UseGuards,
 } from '@nestjs/common';
 
 import { AuthService } from './auth.service';
@@ -28,6 +30,8 @@ import {
   ApiBody,
   ApiTags,
 } from '@nestjs/swagger';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { JwtGuard } from '../common/guards/auth.guard';
 
 @ApiTags('Авторизация')
 @Controller('auth')
@@ -130,6 +134,13 @@ export class AuthController {
     @Body() dto: LoginRequest,
   ) {
     return this.authService.login(res, dto);
+  }
+
+  @Get('me')
+  @UseGuards(JwtGuard)
+  @ApiOperation({ summary: 'Получить профиль текущего пользователя' })
+  getMe(@CurrentUser() user: any) {
+    return user;
   }
 
   @ApiOperation({

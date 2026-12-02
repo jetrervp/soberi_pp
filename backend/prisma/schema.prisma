@@ -110,6 +110,7 @@ model Good {
   stock       Int          @default(0)
   isActive    Boolean      @default(true)
   createdAt   DateTime     @default(now())
+  images      String[]     @default([])
   sizes       GoodSize[]
   orderItems  OrderItem[]
 }
@@ -137,16 +138,15 @@ model Order {
   user          User          @relation(fields: [userId], references: [id])
   storeId       String
   store         Store         @relation(fields: [storeId], references: [id])
-  
   status        OrderStatus   @default(PENDING)
   paymentMethod PaymentMethod 
-  
+  paymentId     String?
+  paymentStatus String?
   totalPrice    Int           
   customerName  String
   phone         String
   address       String?
   comment       String?
-  
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
   items         OrderItem[]

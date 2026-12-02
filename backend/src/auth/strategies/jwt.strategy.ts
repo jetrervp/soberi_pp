@@ -3,10 +3,15 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { AuthService } from '../auth.service';
 import { ConfigService } from '@nestjs/config';
 import type { JwtPayload } from '../interfaces/jwt.interface';
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
+  prismaService: any;
   constructor(
     private readonly authService: AuthService,
     private readonly configService: ConfigService,
@@ -19,7 +24,35 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: JwtPayload) {
-    return await this.authService.validate(payload.id);
+  async validate(id: string) {
+    const user = await this.prismaService.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        isBlocked: true,
+        memberships: { select: { storeId: true } },
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException('Пользователь не найден');
+    }
+
+    if (user.isBlocked) {
+      throw new UnauthorizedException('Пользователь заблокирован');
+    }
+
+    const isSeller = user.memberships.length > 0;
+
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      isSeller,
+    };
   }
 }

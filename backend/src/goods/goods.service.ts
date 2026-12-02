@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { MinioService } from '../common/minio/minio.service'; // <-- 1. Импорт
 import { CreateGoodDto } from './dto/create-good.dto';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { CreateSizeDto } from './dto/create-size.dto';
@@ -11,9 +12,16 @@ import { GetGoodsQueryDto } from './dto/get-goods-query.dto';
 
 @Injectable()
 export class GoodsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly minioService: MinioService, // <-- 2. Внедрение
+  ) {}
 
-  async createGood(userId: string, dto: CreateGoodDto) {
+  async createGood(
+    userId: string,
+    dto: CreateGoodDto,
+    files?: { images?: Express.Multer.File[] },
+  ) {
     const member = await this.prisma.storeMember.findUnique({
       where: {
         userId_storeId: { userId, storeId: dto.storeId },
@@ -31,8 +39,21 @@ export class GoodsService {
     });
     if (!category) throw new NotFoundException('Категория не найдена');
 
+    const images: string[] = [];
+    if (files?.images && files.images.length > 0) {
+      for (const file of files.images) {
+        const url = await this.minioService.uploadFile(file, 'goods');
+        images.push(url);
+      }
+    }
+
+    let parsedSizes = dto.sizes;
+    if (typeof parsedSizes === 'string') {
+      parsedSizes = JSON.parse(parsedSizes);
+    }
+
     const sizesData =
-      dto.sizes?.map((size) => ({
+      parsedSizes?.map((size) => ({
         sizeId: size.sizeId,
         stock: size.stock,
       })) || [];
@@ -45,6 +66,7 @@ export class GoodsService {
         description: dto.description,
         price: dto.price,
         isActive: dto.isActive ?? true,
+        images,
         sizes: {
           create: sizesData,
         },
@@ -86,21 +108,19 @@ export class GoodsService {
     const { storeId, search, page = 1, limit = 10 } = query;
     const skip = (page - 1) * limit;
 
-    // Формируем условия поиска
     const where: any = {};
     if (storeId) where.storeId = storeId;
     if (search) {
-      where.name = { contains: search, mode: 'insensitive' }; // Поиск без учета регистра
+      where.name = { contains: search, mode: 'insensitive' };
     }
 
-    // Получаем товары и общее количество для пагинации
     const [items, total] = await Promise.all([
       this.prisma.good.findMany({
         where,
         skip,
         take: limit,
         include: {
-          sizes: { include: { size: true } }, // Подтягиваем названия размеров
+          sizes: { include: { size: true } },
           category: { select: { name: true } },
         },
         orderBy: { createdAt: 'desc' },

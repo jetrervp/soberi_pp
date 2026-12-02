@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { StoresModule } from './stores/stores.module';
@@ -9,6 +9,11 @@ import { GoodsModule } from './goods/goods.module';
 import { OrdersModule } from './orders/orders.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { CouponsModule } from './coupons/coupons.module';
+import { ClientOrdersModule } from './client-orders/client-orders.module';
+import { PaymentsModule } from './payments/payments.module';
+import { YookassaModule } from '@companix/yookassa';
+import { DeliveryModule } from './delivery/delivery.module';
+import { AdminModule } from './admin/admin.module';
 
 @Module({
   imports: [
@@ -22,6 +27,14 @@ import { CouponsModule } from './coupons/coupons.module';
     OrdersModule,
     AnalyticsModule,
     CouponsModule,
+    ClientOrdersModule,
+    YookassaModule.forRoot({
+      shopId: process.env.YOOKASSA_SHOP_ID!,
+      apiKey: process.env.YOOKASSA_API_KEY!,
+    }),
+    PaymentsModule,
+    DeliveryModule,
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [AppService],

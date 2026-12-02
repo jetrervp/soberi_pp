@@ -5,14 +5,19 @@ import {
   Param,
   Post,
   Query,
+  UploadedFiles,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import {
   ApiTags,
   ApiBearerAuth,
   ApiOperation,
   ApiResponse,
   ApiParam,
+  ApiConsumes,
+  ApiBody,
 } from '@nestjs/swagger';
 
 import { GoodsService } from './goods.service';
@@ -26,7 +31,6 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 @ApiTags('Товары')
 @ApiBearerAuth()
 @Controller('goods')
-@UseGuards(JwtGuard)
 export class GoodsController {
   constructor(private readonly goodsService: GoodsService) {}
 
@@ -38,6 +42,7 @@ export class GoodsController {
   }
 
   @Post('categories')
+  @UseGuards(JwtGuard)
   @ApiOperation({ summary: 'Создать категорию' })
   @ApiResponse({ status: 201, description: 'Категория создана' })
   createCategory(@Body() dto: CreateCategoryDto) {
@@ -52,6 +57,7 @@ export class GoodsController {
   }
 
   @Post('sizes')
+  @UseGuards(JwtGuard)
   @ApiOperation({ summary: 'Создать размер' })
   @ApiResponse({ status: 201, description: 'Размер создан' })
   createSize(@Body() dto: CreateSizeDto) {
@@ -59,10 +65,31 @@ export class GoodsController {
   }
 
   @Post()
+  @UseGuards(JwtGuard)
+  @UseInterceptors(FileFieldsInterceptor([{ name: 'images', maxCount: 5 }]))
   @ApiOperation({
     summary: 'Создать товар',
     description:
-      'Добавляет новый товар в магазин. Доступно только участникам магазина (OWNER, MANAGER).',
+      'Добавляет новый товар в магазин. Доступно только участникам магазина (OWNER, MANAGER). Поддерживает загрузку до 5 изображений.',
+  })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        storeId: { type: 'string', example: 'uuid-магазина' },
+        categoryId: { type: 'string', example: 'uuid-категории' },
+        name: { type: 'string', example: 'Футболка' },
+        description: { type: 'string', example: 'Описание' },
+        price: { type: 'integer', example: 1500 },
+        isActive: { type: 'boolean', example: true },
+        images: {
+          type: 'array',
+          items: { type: 'string', format: 'binary' },
+          description: 'Файлы изображений (до 5 шт)',
+        },
+      },
+    },
   })
   @ApiResponse({ status: 201, description: 'Товар создан' })
   @ApiResponse({
@@ -70,8 +97,12 @@ export class GoodsController {
     description: 'Нет прав на добавление в этот магазин',
   })
   @ApiResponse({ status: 404, description: 'Категория или размер не найдены' })
-  create(@CurrentUser('id') userId: string, @Body() dto: CreateGoodDto) {
-    return this.goodsService.createGood(userId, dto);
+  create(
+    @CurrentUser('id') userId: string,
+    @Body() dto: CreateGoodDto,
+    @UploadedFiles() files: { images?: Express.Multer.File[] },
+  ) {
+    return this.goodsService.createGood(userId, dto, files);
   }
 
   @Get()
