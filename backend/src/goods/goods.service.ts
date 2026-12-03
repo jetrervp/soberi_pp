@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { MinioService } from '../common/minio/minio.service'; // <-- 1. Импорт
+import { MinioService } from '../common/minio/minio.service';
 import { CreateGoodDto } from './dto/create-good.dto';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { CreateSizeDto } from './dto/create-size.dto';
@@ -12,9 +12,10 @@ import { GetGoodsQueryDto } from './dto/get-goods-query.dto';
 
 @Injectable()
 export class GoodsService {
+  aiService: any;
   constructor(
     private readonly prisma: PrismaService,
-    private readonly minioService: MinioService, // <-- 2. Внедрение
+    private readonly minioService: MinioService,
   ) {}
 
   async createGood(
@@ -45,6 +46,15 @@ export class GoodsService {
         const url = await this.minioService.uploadFile(file, 'goods');
         images.push(url);
       }
+    }
+
+    let finalDescription = dto.description;
+
+    if (!finalDescription && images.length > 0) {
+      finalDescription = await this.aiService.generateDescription(
+        images[0],
+        dto.name,
+      );
     }
 
     let parsedSizes = dto.sizes;
@@ -111,7 +121,10 @@ export class GoodsService {
     const where: any = {};
     if (storeId) where.storeId = storeId;
     if (search) {
-      where.name = { contains: search, mode: 'insensitive' };
+      where.OR = [
+        { name: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
+      ];
     }
 
     const [items, total] = await Promise.all([

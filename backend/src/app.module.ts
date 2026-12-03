@@ -15,6 +15,7 @@ import { YookassaModule } from '@companix/yookassa';
 import { DeliveryModule } from './delivery/delivery.module';
 import { AdminModule } from './admin/admin.module';
 import { NewsModule } from './news/news.module';
+import { AiModule } from './ai/ai.module';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { NewsModule } from './news/news.module';
     DeliveryModule,
     AdminModule,
     NewsModule,
+    AiModule,
   ],
   controllers: [AppController],
   providers: [AppService],
