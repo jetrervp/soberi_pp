@@ -189,8 +189,8 @@ export function useCreateShop(editorOnly: boolean, manageId?: string, watchInven
                     update({ revision: data.revision })
                     completionReady.current = true
                 }
-                await api.complete(latest.current)
-                update({ status: "ACTIVE" })
+                const { data } = await api.complete(latest.current)
+                update({ status: data.status, revision: data.revision, setupStep: 5 })
             } else {
                 completionReady.current = false
                 const products = step === 1 && target > step && commitProduct.current
@@ -256,9 +256,9 @@ export function useCreateShop(editorOnly: boolean, manageId?: string, watchInven
         }
     }
 
-    async function applyTemplate(sourceId: number) {
+    async function applyTemplate(sourceId: string) {
         if (busy || uploading) return
-        if (sourceId === 0) {
+        if (sourceId === "base") {
             schedule({ blocks: initialBlocks(latest.current) })
             return
         }
@@ -298,7 +298,7 @@ export function useCreateShop(editorOnly: boolean, manageId?: string, watchInven
     }
 
     async function createCategory(name: string) {
-        const { data } = await api.createCategory(latest.current.id, name)
+        const { data } = await api.createCategory(name)
         update({ categories: [...latest.current.categories, data] })
         return data
     }

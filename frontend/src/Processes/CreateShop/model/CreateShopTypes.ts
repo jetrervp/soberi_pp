@@ -1,7 +1,7 @@
-export interface Category { id: number; name: string }
+export interface Category { id: string; name: string }
 
 export interface Product {
-    categoryId?: number | null
+    categoryId?: string | null
     key: string
     name: string
     description: string
@@ -29,7 +29,7 @@ export interface Block {
     bgAngle?: number
     bgPhotoId?: string | null
     bgPhoto?: string | null
-    categoryId?: number | null
+    categoryId?: string | null
     phone?: string
     telegram?: string
     vk?: string
@@ -40,7 +40,7 @@ export interface Block {
 }
 
 export interface Shop {
-    id: number
+    id: string
     slug: string
     logoPhotoId: string | null
     logo: string | null
@@ -58,7 +58,7 @@ export interface Shop {
     paymentUrl: string
 }
 
-export type StorefrontTemplate = { id: number; name: string }
+export type StorefrontTemplate = { id: string; name: string }
 
 export type ShopSettings = Pick<Shop, "name" | "description" | "logoPhotoId" | "logo">
 

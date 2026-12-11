@@ -244,16 +244,6 @@ export class AuthService {
       subject: 'Код подтверждения почты',
       text: `Ваш код подтверждения: ${otp}. Код действует 10 минут.`,
       html: `
-      <p>Ваш код подтверждения: <b>${otp}</b></p>
-      <p>Код действует 10 минут.</p>
-    `,
-    });
-
-    await this.mailerService.sendMail({
-      to: email,
-      subject: 'Код подтверждения почты',
-      text: `Ваш код подтверждения: ${otp}. Код действует 10 минут.`,
-      html: `
         <p>Ваш код подтверждения: <b>${otp}</b></p>
         <p>Код действует 10 минут.</p>
       `,
@@ -311,7 +301,7 @@ export class AuthService {
       domain: this.COOKIE_DOMAIN,
       expires,
       secure: !isDev(this.configService),
-      sameSite: isDev(this.configService) ? 'none' : 'lax',
+      sameSite: 'lax',
     });
   }
 }

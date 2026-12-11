@@ -15,7 +15,7 @@ export default function DeliveryStep({ shop, update }: { shop: Shop; update: (va
             <legend>Города назначения</legend>
             {cities.map((city, index) => <div className={styles.city} key={index}>
                 <label>Город назначения {index + 1}
-                    <Input maxLength={500} value={city} placeholder="Введите город"
+                    <Input maxLength={100} value={city} placeholder="Введите город"
                         onChange={value => update({ destinationCities: cities.map((item, position) => position === index ? value : item) })} />
                 </label>
                 {cities.length > 1 && <button type="button" aria-label={`Убрать город назначения ${index + 1}`}

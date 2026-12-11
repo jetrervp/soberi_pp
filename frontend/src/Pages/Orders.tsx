@@ -25,10 +25,10 @@ export default function Orders() {
 
 function OrderList({ completed }: { completed: boolean }) {
     const [orders, setOrders] = useState<OrderSummary[]>()
-    const [next, setNext] = useState<number>()
+    const [next, setNext] = useState<string>()
     const [error, setError] = useState("")
     const [busy, setBusy] = useState(false)
-    const [cursor, setCursor] = useState<number>()
+    const [cursor, setCursor] = useState<string>()
     const [attempt, setAttempt] = useState(0)
 
     useEffect(() => {
@@ -115,7 +115,7 @@ function Detail({ id }: { id: string }) {
         finally { setSaving(false) }
     }
 
-    const next = order ? orderStages[orderStages.indexOf(order.status) + 1] : undefined
+    const next = order && order.status !== "CANCELLED" ? orderStages[orderStages.indexOf(order.status) + 1] : undefined
     return <section className={styles.page}>
         <Link to={order?.status === "DELIVERED" ? `${path}?mode=completed` : path}>К списку заказов</Link>
         {!order ? error ? <p role="alert">{error}</p> : <p role="status">Загружаем заказ…</p> : <>

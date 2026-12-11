@@ -81,7 +81,7 @@ export default function Checkout({ store, cart, path, refresh }: {
         <div className={styles.success}>
             <h3>Спасибо за заказ №{receipt.id}</h3>
             <p>Сумма заказа — <strong>{formatTotal(receipt.total)}</strong>.</p>
-            <p>Номер заказа и ссылка на отслеживание будут отправлены на вашу почту.</p>
+            <p><Link to={`/track/${receipt.trackingToken}`}>Отслеживать заказ</Link> · Сохраните ссылку для проверки статуса.</p>
             {receipt.payment === "arrival" && <p>Оплата при получении.</p>}
             <div className={styles.actions}>
                 {receipt.paymentUrl && <a className={styles.primary} href={receipt.paymentUrl} target="_blank" rel="noopener noreferrer">Перейти к оплате</a>}

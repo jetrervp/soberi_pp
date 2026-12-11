@@ -1,4 +1,4 @@
-import { Module, OnModuleInit } from '@nestjs/common';
+import { Module, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtModule } from '@nestjs/jwt';
@@ -16,9 +16,7 @@ const redisClient = createClient({
   url: process.env.REDIS_URL ?? 'redis://localhost:6379',
 });
 
-redisClient.connect().catch((err) => {
-  console.error('Redis connection error:', err);
-});
+redisClient.on('error', (err) => console.error('Redis connection error:', err));
 
 @Module({
   imports: [
@@ -45,7 +43,11 @@ redisClient.connect().catch((err) => {
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy],
 })
-export class AuthModule implements OnModuleInit {
+export class AuthModule implements OnModuleInit, OnModuleDestroy {
+  async onModuleDestroy() {
+    if (redisClient.isOpen) await redisClient.close();
+  }
+
   async onModuleInit() {
     if (!redisClient.isOpen) {
       await redisClient.connect();

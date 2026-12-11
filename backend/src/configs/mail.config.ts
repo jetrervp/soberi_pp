@@ -1,26 +1,17 @@
 import { ConfigService } from '@nestjs/config';
-import { EjsAdapter } from '@nestjs-modules/mailer/dist/adapters/ejs.adapter';
 import { MailerOptions } from '@nestjs-modules/mailer';
 
-export const getMailConfig = async (
-  configService: ConfigService,
-): Promise<MailerOptions> => {
+export const getMailConfig = (config: ConfigService): MailerOptions => {
+  const localHost = config.get<string>('MAIL_HOST');
+  const user = config.get<string>('MAIL_USER') ?? 'soberistore@yandex.ru';
+  const password = config.get<string>('MAIL_PASSWORD');
   return {
     transport: {
-      host: 'smtp.yandex.ru',
-      port: 465,
-      secure: true,
-      auth: {
-        user: 'soberistore@yandex.ru',
-        pass: configService.getOrThrow<string>('MAIL_PASSWORD'), // сюда поместите пароль приложения
-      },
+      host: localHost ?? 'smtp.yandex.ru',
+      port: Number(config.get('MAIL_PORT') ?? 465),
+      secure: config.get('MAIL_SECURE', 'true') === 'true',
+      ...(password && { auth: { user, pass: password } }),
     },
-    defaults: {
-      from: `"Собери" <soberistore@yandex.ru>`,
-    },
-    template: {
-      adapter: new EjsAdapter(),
-      options: { strict: false },
-    },
+    defaults: { from: config.get('MAIL_FROM') ?? `"Собери" <${user}>` },
   };
 };

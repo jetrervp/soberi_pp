@@ -4,9 +4,9 @@ import type { StorefrontTemplate } from "../../model/CreateShopTypes"
 import styles from "./StorefrontStep.module.scss"
 
 export default function TemplatePicker({ shopId, hasBlocks, load, apply }: {
-    shopId: number; hasBlocks: boolean
+    shopId: string; hasBlocks: boolean
     load: (signal: AbortSignal) => Promise<{ data: StorefrontTemplate[] }>
-    apply: (id: number) => Promise<void>
+    apply: (id: string) => Promise<void>
 }) {
     const [templates, setTemplates] = useState<StorefrontTemplate[]>()
     const [source, setSource] = useState("")
@@ -27,19 +27,19 @@ export default function TemplatePicker({ shopId, hasBlocks, load, apply }: {
         <label>Готовая витрина
             <select value={source} onChange={event => setSource(event.currentTarget.value)}>
                 <option value="">Выберите витрину</option>
-                <option value="0">Базовая витрина</option>
+                <option value="base">Базовая витрина</option>
                 {templates?.map(template => <option value={template.id} key={template.id}>{template.name}</option>)}
             </select>
         </label>
         <button type="button" disabled={!source} onClick={() => {
             if (hasBlocks) setConfirmOpen(true)
-            else void apply(Number(source))
+            else void apply(source)
         }}>Применить</button>
         {confirmOpen && <ConfirmDialog title="Применить готовую витрину?"
             message="Текущие блоки будут заменены выбранным макетом." confirmLabel="Применить"
             onCancel={() => setConfirmOpen(false)} onConfirm={() => {
                 setConfirmOpen(false)
-                void apply(Number(source))
+                void apply(source)
             }} />}
         {error ? <button type="button" onClick={() => { setError(false); setAttempt(attempt + 1) }}>Повторить загрузку</button>
             : !templates && <small role="status">Загружаем ваши витрины…</small>}

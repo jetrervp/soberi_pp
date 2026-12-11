@@ -4,13 +4,14 @@ import OpenAI from 'openai';
 
 @Injectable()
 export class AiService {
-  private openai: OpenAI;
+  private openai?: OpenAI;
 
   constructor(private readonly configService: ConfigService) {
-    this.openai = new OpenAI({
-      apiKey: this.configService.getOrThrow<string>('OPENROUTER_API_KEY'),
-      baseURL: 'https://openrouter.ai/api/v1',
-    });
+    if (this.configService.get<string>('OPENROUTER_API_KEY'))
+      this.openai = new OpenAI({
+        apiKey: this.configService.getOrThrow<string>('OPENROUTER_API_KEY'),
+        baseURL: 'https://openrouter.ai/api/v1',
+      });
   }
 
   async generateDescription(
@@ -18,6 +19,7 @@ export class AiService {
     productName: string,
   ): Promise<string> {
     try {
+      if (!this.openai) throw new Error('Для ИИ требуется OPENROUTER_API_KEY');
       const base64Image = image.buffer.toString('base64');
       const imageUrl = `data:${image.mimetype};base64,${base64Image}`;
 

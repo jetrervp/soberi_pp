@@ -78,6 +78,11 @@ export class StoresService {
     }
 
     return this.prisma.$transaction(async (prisma) => {
+      if (await prisma.order.count({ where: { storeId } }))
+        throw new ConflictException(
+          'У магазина есть заказы. Удаление недоступно.',
+        );
+      await prisma.goodSize.deleteMany({ where: { good: { storeId } } });
       await prisma.storeMember.deleteMany({
         where: { storeId: storeId },
       });
@@ -123,7 +128,14 @@ export class StoresService {
     return this.prisma.store.update({
       where: { id: storeId },
       data: {
-        ...dto,
+        name: dto.name,
+        description: dto.description,
+        slug: dto.slug,
+        address: dto.address,
+        phone: dto.phone,
+        logoUrl: dto.logoUrl,
+        bannerUrl: dto.bannerUrl,
+        revision: { increment: 1 },
       },
     });
   }
@@ -139,6 +151,7 @@ export class StoresService {
         id: true,
         name: true,
         slug: true,
+        description: true,
         status: true,
         logoUrl: true,
         createdAt: true,

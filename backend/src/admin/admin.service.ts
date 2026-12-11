@@ -24,7 +24,7 @@ export class AdminService {
 
     return this.prisma.store.update({
       where: { id: storeId },
-      data: { status },
+      data: { status, revision: { increment: 1 } },
     });
   }
 
@@ -60,17 +60,19 @@ export class AdminService {
   }
 
   async getAllGoods() {
-    return this.prisma.good.findMany({
+    const goods = await this.prisma.good.findMany({
       include: { store: { select: { name: true } }, category: true },
       orderBy: { createdAt: 'desc' },
     });
+    return goods.map((good) => ({ ...good, price: good.price.toNumber() }));
   }
 
   async toggleGoodActive(goodId: string, isActive: boolean) {
-    return this.prisma.good.update({
+    const good = await this.prisma.good.update({
       where: { id: goodId },
       data: { isActive },
     });
+    return { ...good, price: good.price.toNumber() };
   }
 
   async getFinancialStats() {
@@ -90,9 +92,12 @@ export class AdminService {
     });
 
     return {
-      totalRevenue: totalRevenue._sum.totalPrice || 0,
+      totalRevenue: Number(totalRevenue._sum.totalPrice),
       totalOrders: totalRevenue._count.id,
-      recentOrders: orders,
+      recentOrders: orders.map((order) => ({
+        ...order,
+        totalPrice: order.totalPrice.toNumber(),
+      })),
     };
   }
 }

@@ -22,7 +22,7 @@ export default function ProductForm({ product, categories, mode, price, stock, o
             <label>Название <Input placeholder="Введите название" maxLength={100} value={product.name}
                 onChange={name => onChange({ name })} /></label>
             <label>Категория <select value={product.categoryId ?? ""}
-                onChange={event => onChange({ categoryId: Number(event.currentTarget.value) || null })}>
+                onChange={event => onChange({ categoryId: event.currentTarget.value || null })}>
                 <option value="">Выберите категорию</option>
                 {categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select></label>

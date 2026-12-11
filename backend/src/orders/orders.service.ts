@@ -1,10 +1,10 @@
 import {
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { OrderStatus } from '@prisma/client';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
 
 @Injectable()
@@ -22,7 +22,7 @@ export class OrdersService {
       );
     }
 
-    return this.prisma.order.findMany({
+    const orders = await this.prisma.order.findMany({
       where: { storeId },
       include: {
         items: {
@@ -34,6 +34,15 @@ export class OrdersService {
       },
       orderBy: { createdAt: 'desc' },
     });
+    return orders.map((order) => ({
+      ...order,
+      totalPrice: order.totalPrice.toNumber(),
+      items: order.items.map((item) => ({
+        ...item,
+        price: item.price.toNumber(),
+        good: { ...item.good, price: item.good.price.toNumber() },
+      })),
+    }));
   }
 
   async updateOrderStatus(
@@ -57,9 +66,25 @@ export class OrdersService {
       throw new ForbiddenException('У вас нет прав на изменение этого заказа');
     }
 
-    return this.prisma.order.update({
-      where: { id: orderId },
-      data: { status: dto.status },
+    if (order.status === dto.status)
+      return { ...order, totalPrice: order.totalPrice.toNumber() };
+    const history = Array.isArray(order.history)
+      ? order.history
+      : [{ status: order.status, createdAt: order.updatedAt.toISOString() }];
+    const changed = await this.prisma.order.updateMany({
+      where: { id: orderId, status: order.status },
+      data: {
+        status: dto.status,
+        history: [
+          ...history,
+          { status: dto.status, createdAt: new Date().toISOString() },
+        ],
+      },
     });
+    if (!changed.count) throw new ConflictException('Статус заказа изменился');
+    const updated = await this.prisma.order.findUniqueOrThrow({
+      where: { id: orderId },
+    });
+    return { ...updated, totalPrice: updated.totalPrice.toNumber() };
   }
 }

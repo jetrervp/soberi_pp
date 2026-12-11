@@ -5,7 +5,7 @@ import styles from "./ProductsStep.module.scss"
 export default function CategoryEditor({ categories, onCreate, onSelect, onError }: {
     categories: Category[]
     onCreate: (name: string) => Promise<Category>
-    onSelect: (id: number) => void
+    onSelect: (id: string) => void
     onError: (error: unknown) => void
 }) {
     const [name, setName] = useState("")

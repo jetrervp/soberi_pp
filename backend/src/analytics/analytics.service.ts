@@ -83,8 +83,8 @@ export class AnalyticsService {
 
     return {
       summary: {
-        totalRevenue: revenueData._sum.totalPrice || 0,
-        averageCheck: Math.round(revenueData._avg.totalPrice || 0),
+        totalRevenue: Number(revenueData._sum.totalPrice),
+        averageCheck: Math.round(Number(revenueData._avg.totalPrice)),
         totalOrders,
       },
       ordersByStatus: ordersCount.reduce(

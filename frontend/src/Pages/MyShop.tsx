@@ -33,6 +33,8 @@ export default function MyShop() {
                 <h2>{shop.name}</h2>
                 <p>{shop.description}</p>
                 {shop.status === "ACTIVE" && <p className={styles.status}>Опубликован</p>}
+                {shop.status === "PENDING_REVIEW" && <p>На проверке</p>}
+                {shop.status === "BLOCKED" && <p>Заблокирован</p>}
                 {shop.status === "DRAFT" && <p>Черновик</p>}
             </Link>
         </li>)}</ul> : <p>Здесь появятся созданные магазины.</p>)}

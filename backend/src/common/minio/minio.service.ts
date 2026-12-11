@@ -38,7 +38,9 @@ export class MinioService {
       const endPoint = this.configService.getOrThrow<string>('MINIO_ENDPOINT');
       const port = this.configService.getOrThrow<string>('MINIO_PORT');
 
-      return `http://${endPoint}:${port}/${bucket}/${objectName}`;
+      const protocol =
+        this.configService.get('MINIO_USE_SSL') === 'true' ? 'https' : 'http';
+      return `${protocol}://${endPoint}:${port}/${bucket}/${objectName}`;
     } catch (error) {
       console.error(error);
       throw new BadRequestException('Ошибка при загрузке файла в MinIO');

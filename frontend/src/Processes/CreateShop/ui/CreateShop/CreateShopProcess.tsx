@@ -125,7 +125,7 @@ export default function CreateShopProcess({ editorOnly = false, manageId }: { ed
                     }}>К управлению магазином</button>
                 </div>
             </fieldset>
-            : step === 5 ? <div className={styles.stepTransition}><SuccessStep name={shop.name} /></div>
+            : step === 5 ? <div className={styles.stepTransition}><SuccessStep name={shop.name} pending={shop.status === "PENDING_REVIEW"} /></div>
             : <form key={step} className={styles.stepTransition} onSubmit={event => {
                 event.preventDefault()
                 void draft.move(step + 1)

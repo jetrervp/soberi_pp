@@ -47,7 +47,7 @@ export class CreateGoodDto {
   @IsString()
   description?: string;
 
-  @ApiProperty({ example: 1990, description: 'Цена в копейках или рублях' })
+  @ApiProperty({ example: 1990, description: 'Цена в рублях' })
   @IsInt()
   @Min(0)
   price: number;

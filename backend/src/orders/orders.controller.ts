@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Param, Patch, UseGuards } from '@nestjs/common';
+import { StorefrontOrdersService } from './storefront-orders.service';
+import {
+  Query,
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiBearerAuth,
@@ -16,7 +25,24 @@ import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
 @Controller('orders')
 @UseGuards(JwtGuard)
 export class OrdersController {
-  constructor(private readonly ordersService: OrdersService) {}
+  constructor(
+    private readonly ordersService: OrdersService,
+    private readonly storefront: StorefrontOrdersService,
+  ) {}
+
+  @Get()
+  list(
+    @CurrentUser('id') user: string,
+    @Query('completed') completed?: string,
+    @Query('before') before?: string,
+  ) {
+    return this.storefront.list(user, completed === 'true', before);
+  }
+
+  @Get(':id')
+  get(@CurrentUser('id') user: string, @Param('id') id: string) {
+    return this.storefront.detail(user, id);
+  }
 
   @Get('store/:storeId')
   @ApiOperation({

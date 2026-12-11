@@ -26,7 +26,6 @@ export default function ProductsStep({ products, categories, inventory = false, 
     const editedProduct = products.find(item => item.key === product.key)
     const editing = !!editedProduct
     const stockValue = stock?.value ?? (editedProduct ? String(editedProduct.stock) : "")
-    const visibleProducts = inventory ? products.filter(item => item.stock > 0) : products
 
     function commit() {
         if (!showForm) return products
@@ -38,8 +37,9 @@ export default function ProductsStep({ products, categories, inventory = false, 
         if (!Number.isInteger(quantity) || quantity < 0 || quantity > 2147483647)
             throw new Error("Остаток должен быть целым числом от 0 до 2 147 483 647")
         const value = { ...product, name: product.name.trim(), description: product.description.trim(), price: amount, stock: quantity }
-        if (editing) return products.map(item => item.key === value.key ? value : item)
         if (!value.name && !value.description && amount === null && !quantity && !value.sizes.length && !value.photoId) return products
+        if (!value.name || amount === null) throw new Error("Укажите название и цену товара")
+        if (editing) return products.map(item => item.key === value.key ? value : item)
         if (products.length >= 50) throw new Error("Можно добавить до 50 товаров")
         return [...products, value]
     }
@@ -89,10 +89,10 @@ export default function ProductsStep({ products, categories, inventory = false, 
             <CategoryEditor categories={categories} onCreate={onCreateCategory}
                 onSelect={categoryId => setProduct(current => ({ ...current, categoryId }))} onError={onError} />
         </details>
-        {inventory && <h2 className={styles.inventoryTitle}>Товары в наличии</h2>}
-        {inventory && !visibleProducts.length && <p>Товаров в наличии пока нет.</p>}
+        {inventory && <h2 className={styles.inventoryTitle}>Товары магазина</h2>}
+        {inventory && !products.length && <p>Товаров пока нет.</p>}
         <div className={styles.cards}>
-            {visibleProducts.map(item => <ProductCard key={item.key} product={item} onEdit={() => {
+            {products.map(item => <ProductCard key={item.key} product={item} onEdit={() => {
                 setShowForm(true)
                 setProduct(item)
                 setStock(undefined)

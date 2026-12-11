@@ -21,41 +21,41 @@ export function getPublicStore(id: string) {
 export function shopApi(token: string | null) {
     const config = { headers: { Authorization: `Bearer ${token}` } }
     return {
-        list: () => instance.get<ShopSummary[]>("/stores", config),
-        get: (id: string, signal?: AbortSignal) => instance.get<Shop>(`/stores/${encodeURIComponent(id)}`, { ...config, signal }),
+        list: () => instance.get<ShopSummary[]>("/stores/my", config),
+        get: (id: string, signal?: AbortSignal) => instance.get<Shop>(`/store-editor/${encodeURIComponent(id)}`, { ...config, signal }),
         revision: (id: string, signal: AbortSignal) =>
-            instance.get<{ revision: number }>(`/stores/${encodeURIComponent(id)}/revision`, { ...config, signal }),
-        remove: (id: number) => instance.delete(`/stores/${id}`, config),
+            instance.get<{ revision: number }>(`/store-editor/${encodeURIComponent(id)}/revision`, { ...config, signal }),
+        remove: (id: string) => instance.delete(`/stores/${id}`, config),
         create: (key: string, { name, description }: Shop) =>
-            instance.post<Shop>("/stores/draft", { key, name, description }, config),
-        save: (shop: Shop, step: number) => instance.put<{ revision: number }>(`/stores/${shop.id}`, {
+            instance.post<Shop>("/store-editor", { key, name, description }, config),
+        save: (shop: Shop, step: number) => instance.put<{ revision: number }>(`/store-editor/${shop.id}`, {
             revision: shop.revision, step, name: shop.name, description: shop.description,
             products: serializeProducts(shop.products),
             blocks: serializeBlocks(shop.blocks), origin: shop.origin, destinationCities: shop.destinationCities,
             payment: shop.payment, paymentUrl: shop.paymentUrl,
         }, config),
-        templates: (signal: AbortSignal) => instance.get<StorefrontTemplate[]>("/stores/storefront/templates", { ...config, signal }),
-        applyTemplate: ({ id, revision }: Shop, sourceId: number) =>
-            instance.post<Pick<Shop, "blocks" | "revision">>(`/stores/${id}/storefront/template`, { revision, sourceId }, config),
-        saveSettings: (id: number, revision: number, { name, description, logoPhotoId }: ShopSettings) =>
-            instance.put<Pick<Shop, "revision" | "name" | "description">>(`/stores/${id}/settings`, {
+        templates: (signal: AbortSignal) => instance.get<StorefrontTemplate[]>("/store-editor", { ...config, signal }),
+        applyTemplate: ({ id, revision }: Shop, sourceId: string) =>
+            instance.post<Pick<Shop, "blocks" | "revision">>(`/store-editor/${id}/template`, { revision, sourceId }, config),
+        saveSettings: (id: string, revision: number, { name, description, logoPhotoId }: ShopSettings) =>
+            instance.put<Pick<Shop, "revision" | "name" | "description">>(`/store-editor/${id}`, {
                 revision, name, description, logoPhotoId,
             }, config),
-        saveProducts: (shop: Shop) => instance.put<{ revision: number }>(`/stores/${shop.id}/products`, {
+        saveProducts: (shop: Shop) => instance.put<{ revision: number }>(`/store-editor/${shop.id}`, {
             revision: shop.revision, products: serializeProducts(shop.products),
         }, config),
-        saveEditor: (shop: Shop) => instance.put<{ revision: number }>(`/stores/${shop.id}/storefront`, {
+        saveEditor: (shop: Shop) => instance.put<{ revision: number }>(`/store-editor/${shop.id}`, {
             revision: shop.revision, blocks: serializeBlocks(shop.blocks),
         }, config),
         publish: ({ id, revision }: Shop) =>
-            instance.post<{ revision: number }>(`/stores/${id}/storefront/publish`, { revision }, config),
-        createCategory: (id: number, name: string) =>
-            instance.post<Category>(`/stores/${id}/categories`, { name }, config),
-        upload: (id: number, file: File) => {
+            instance.post<{ revision: number }>(`/store-editor/${id}/publish`, { revision }, config),
+        createCategory: (name: string) =>
+            instance.post<Category>("/goods/categories", { name }, config),
+        upload: (id: string, file: File) => {
             const body = new FormData()
             body.append("photo", file)
-            return instance.post<Pick<Product, "photoId" | "photo">>(`/stores/${id}/photo`, body, config)
+            return instance.post<Pick<Product, "photoId" | "photo">>(`/store-editor/${id}/photo`, body, config)
         },
-        complete: (shop: Shop) => instance.post(`/stores/${shop.id}/complete`, { revision: shop.revision }, config),
+        complete: (shop: Shop) => instance.post<Pick<Shop, "revision" | "status">>(`/store-editor/${shop.id}/complete`, { revision: shop.revision }, config),
     }
 }

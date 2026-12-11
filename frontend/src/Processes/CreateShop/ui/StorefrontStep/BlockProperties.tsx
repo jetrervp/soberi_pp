@@ -78,7 +78,7 @@ export default function BlockProperties({ block, products, categories, onChange,
         {block.kind === "catalog" && <fieldset className={styles.productList}>
             <legend>Товары в каталоге</legend>
             <label className={styles.addContact}>Источник товаров
-                <select value={block.categoryId ?? ""} onChange={event => onChange({ categoryId: Number(event.currentTarget.value) || null })}>
+                <select value={block.categoryId ?? ""} onChange={event => onChange({ categoryId: event.currentTarget.value || null })}>
                     <option value="">Выбранные товары</option>
                     {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
                 </select>

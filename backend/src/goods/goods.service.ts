@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { AiService } from '../ai/ai.service';
 import { MinioService } from '../common/minio/minio.service';
 import { CreateGoodDto } from './dto/create-good.dto';
 import { CreateCategoryDto } from './dto/create-category.dto';
@@ -12,8 +13,8 @@ import { GetGoodsQueryDto } from './dto/get-goods-query.dto';
 
 @Injectable()
 export class GoodsService {
-  aiService: any;
   constructor(
+    private readonly aiService: AiService,
     private readonly prisma: PrismaService,
     private readonly minioService: MinioService,
   ) {}
@@ -52,7 +53,7 @@ export class GoodsService {
 
     if (!finalDescription && images.length > 0) {
       finalDescription = await this.aiService.generateDescription(
-        images[0],
+        files!.images![0],
         dto.name,
       );
     }
@@ -68,22 +69,29 @@ export class GoodsService {
         stock: size.stock,
       })) || [];
 
-    return this.prisma.good.create({
-      data: {
-        storeId: dto.storeId,
-        categoryId: dto.categoryId,
-        name: dto.name,
-        description: dto.description,
-        price: dto.price,
-        isActive: dto.isActive ?? true,
-        images,
-        sizes: {
-          create: sizesData,
+    return this.prisma.$transaction(async (tx) => {
+      await tx.store.update({
+        where: { id: dto.storeId },
+        data: { revision: { increment: 1 } },
+      });
+      const good = await tx.good.create({
+        data: {
+          storeId: dto.storeId,
+          categoryId: dto.categoryId,
+          name: dto.name,
+          description: dto.description,
+          price: dto.price,
+          isActive: dto.isActive ?? true,
+          images,
+          sizes: {
+            create: sizesData,
+          },
         },
-      },
-      include: {
-        sizes: true,
-      },
+        include: {
+          sizes: true,
+        },
+      });
+      return { ...good, price: good.price.toNumber() };
     });
   }
 
@@ -118,7 +126,11 @@ export class GoodsService {
     const { storeId, search, page = 1, limit = 10 } = query;
     const skip = (page - 1) * limit;
 
-    const where: any = {};
+    const where: any = {
+      archived: false,
+      isActive: true,
+      store: { status: 'ACTIVE' },
+    };
     if (storeId) where.storeId = storeId;
     if (search) {
       where.OR = [
@@ -142,7 +154,7 @@ export class GoodsService {
     ]);
 
     return {
-      items,
+      items: items.map((good) => ({ ...good, price: good.price.toNumber() })),
       meta: {
         total,
         page,
@@ -154,7 +166,12 @@ export class GoodsService {
 
   async getGoodById(id: string) {
     const good = await this.prisma.good.findUnique({
-      where: { id },
+      where: {
+        id,
+        archived: false,
+        isActive: true,
+        store: { status: 'ACTIVE' },
+      },
       include: {
         sizes: { include: { size: true } },
         category: true,
@@ -166,6 +183,6 @@ export class GoodsService {
       throw new NotFoundException('Товар не найден');
     }
 
-    return good;
+    return { ...good, price: good.price.toNumber() };
   }
 }

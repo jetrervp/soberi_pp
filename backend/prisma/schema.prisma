@@ -67,6 +67,14 @@ model Store {
   bannerUrl   String?
   status      StoreStatus   @default(DRAFT)
   createdAt   DateTime      @default(now())
+  revision    Int           @default(0)
+  setupStep   Int           @default(0)
+  draftBlocks Json?
+  liveBlocks  Json?
+  origin      String        @default("")
+  destinationCities String[] @default([])
+  payment     String        @default("arrival")
+  paymentUrl  String        @default("")
   members     StoreMember[]
   goods       Good[]
   orders      Order[]
@@ -103,11 +111,13 @@ model Good {
   id          String       @id @default(uuid())
   storeId     String
   store       Store        @relation(fields: [storeId], references: [id])
-  categoryId  String
-  category    GoodCategory @relation(fields: [categoryId], references: [id])
+  categoryId  String?
+  category    GoodCategory? @relation(fields: [categoryId], references: [id])
   name        String
   description String?
-  price       Int
+  price       Decimal      @db.Decimal(14, 2)
+  pooledSizes String[]     @default([])
+  archived    Boolean      @default(false)
   stock       Int          @default(0)
   isActive    Boolean      @default(true)
   createdAt   DateTime     @default(now())
@@ -135,15 +145,23 @@ model News {
 
 model Order {
   id            String        @id @default(uuid())
-  userId        String
-  user          User          @relation(fields: [userId], references: [id])
+  userId        String?
+  user          User?          @relation(fields: [userId], references: [id])
   storeId       String
   store         Store         @relation(fields: [storeId], references: [id])
   status        OrderStatus   @default(PENDING)
   paymentMethod PaymentMethod 
   paymentId     String?
   paymentStatus String?
-  totalPrice    Int           
+  totalPrice    Decimal     @db.Decimal(14, 2)
+  requestKey    String?       @unique
+  trackingToken String?       @unique
+  buyerEmail    String?
+  city          String?
+  street        String?
+  house         String?
+  paymentLink   String?
+  history       Json?
   customerName  String
   phone         String
   address       String?
@@ -170,7 +188,7 @@ model OrderItem {
   size     Size?   @relation(fields: [sizeId], references: [id])
   
   quantity Int
-  price    Int     
+  price    Decimal @db.Decimal(14, 2)
 }
 
 model Coupon {

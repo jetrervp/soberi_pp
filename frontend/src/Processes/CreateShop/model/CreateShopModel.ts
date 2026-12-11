@@ -25,6 +25,6 @@ export function initialBlocks(shop: Pick<Shop, "name" | "description" | "product
 }
 
 export const blankShop: Shop = {
-    id: 0, slug: "", logoPhotoId: null, logo: null, status: "DRAFT", revision: 0, setupStep: 0, name: "", description: "",
+    id: "", slug: "", logoPhotoId: null, logo: null, status: "DRAFT", revision: 0, setupStep: 0, name: "", description: "",
     products: [], categories: [], blocks: null, origin: "", destinationCities: [], payment: "link", paymentUrl: "",
 }

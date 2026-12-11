@@ -1,13 +1,14 @@
 import { instance } from "../../App/AppApi"
 
 export const statusLabels = {
+    PENDING: "Новый",
     PROCESSING: "В обработке",
-    PACKED: "Собран",
+    CANCELLED: "Отменён",
     SHIPPED: "Отправлен",
     DELIVERED: "Доставлен",
 }
 export type Status = keyof typeof statusLabels
-export const orderStages = Object.keys(statusLabels) as Status[]
+export const orderStages = ["PENDING", "PROCESSING", "SHIPPED", "DELIVERED"] as Status[]
 
 export type CheckoutStore = {
     slug: string
@@ -17,9 +18,10 @@ export type CheckoutStore = {
 }
 
 export interface OrderReceipt {
-    id: number
+    id: string
     total: number
     payment: CheckoutStore["payment"]
+    trackingToken: string
     paymentUrl: string | null
 }
 
@@ -29,7 +31,7 @@ export interface Progress {
 }
 
 export interface Tracking {
-    id: number
+    id: string
     storeName: string
     storeSlug: string
     status: Status
@@ -37,7 +39,7 @@ export interface Tracking {
 }
 
 export interface OrderSummary {
-    id: number
+    id: string
     storeName: string
     firstName: string
     lastName: string
@@ -53,7 +55,7 @@ export interface OrderDetails extends OrderSummary {
     street: string
     house: string
     payment: CheckoutStore["payment"]
-    items: { id: number; name: string; size: string | null; unitPrice: number; quantity: number }[]
+    items: { id: string; name: string; size: string | null; unitPrice: number; quantity: number }[]
     history: Progress[]
 }
 
@@ -75,10 +77,12 @@ export const ordersApi = {
         instance.get<OrderReceipt>(`/stores/public/${encodeURIComponent(slug)}/orders/receipt/${encodeURIComponent(requestKey)}`, { signal }),
     track: (token: string, signal: AbortSignal) =>
         instance.get<Tracking>(`/orders/track/${encodeURIComponent(token)}`, { signal }),
-    list: (completed: boolean, before: number | undefined, signal: AbortSignal) =>
-        instance.get<{ orders: OrderSummary[]; next?: number }>("/orders", { params: { completed, before }, signal }),
+    list: (completed: boolean, before: string | undefined, signal: AbortSignal) =>
+        instance.get<{ orders: OrderSummary[]; next?: string }>("/orders", { params: { completed, before }, signal }),
     get: (id: string, signal: AbortSignal) =>
         instance.get<OrderDetails>(`/orders/${encodeURIComponent(id)}`, { signal }),
-    update: (id: number, status: Status) =>
-        instance.patch<OrderDetails>(`/orders/${id}/status`, { status }),
+    update: async (id: string, status: Status) => {
+        await instance.patch(`/orders/${id}/status`, { status })
+        return instance.get<OrderDetails>(`/orders/${id}`)
+    },
 }
